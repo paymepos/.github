@@ -1,0 +1,66 @@
+# Keeps the PayMe agent files in a sample repo in step with the published docs.
+#
+# A sample calls it weekly with `uses: paymepos/.github/.github/workflows/sync-agent-files.yml@main`.
+# It fetches the Claude Code skill and the AGENTS.md snippet from www.paymepos.com/docs/agents/,
+# writes the skill, replaces the block between the two markers in AGENTS.md, and opens a
+# pull request when either changed:
+#
+#   <!-- payme:snippet:start -->
+#   <!-- payme:snippet:end -->
+#
+# The organisation must allow GitHub Actions to create pull requests.
+name: Sync PayMe agent files
+
+on:
+  workflow_call:
+    inputs:
+      skill-path:
+        type: string
+        default: .claude/skills/payme/SKILL.md
+      agents-path:
+        type: string
+        default: AGENTS.md
+      docs-base-url:
+        type: string
+        default: https://www.paymepos.com/docs/agents
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Fetch the published agent files
+        env:
+          SKILL_PATH: ${{ inputs.skill-path }}
+          AGENTS_PATH: ${{ inputs.agents-path }}
+          DOCS: ${{ inputs.docs-base-url }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$(dirname "$SKILL_PATH")"
+          curl -fsSL "$DOCS/claude-skill.md" -o "$SKILL_PATH"
+          curl -fsSL "$DOCS/agents-md.md" -o "$RUNNER_TEMP/snippet.md"
+          node -e '
+            const fs = require("fs");
+            const [path, snippetPath] = process.argv.slice(1);
+            const start = "<!-- payme:snippet:start -->";
+            const end = "<!-- payme:snippet:end -->";
+            const text = fs.readFileSync(path, "utf8");
+            const from = text.indexOf(start);
+            const to = text.indexOf(end);
+            if (from === -1 || to < from) {
+              console.error(path + " has no " + start + " ... " + end + " block");
+              process.exit(1);
+            }
+            const snippet = fs.readFileSync(snippetPath, "utf8").trim();
+            fs.writeFileSync(path, text.slice(0, from + start.length) + "\n" + snippet + "\n" + text.slice(to));
+          ' "$AGENTS_PATH" "$RUNNER_TEMP/snippet.md"
+      - uses: peter-evans/create-pull-request@v8
+        with:
+          branch: chore/sync-payme-agent-files
+          commit-message: 'chore: sync the PayMe agent files with the docs'
+          title: 'chore: sync the PayMe agent files with the docs'
+          body: The skill or the AGENTS.md snippet changed at www.paymepos.com/docs/agents/. This pull request copies the new version.
+          delete-branch: true
