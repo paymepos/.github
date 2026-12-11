@@ -1,6 +1,6 @@
-# PayMe (paymepos.com)
+# PayMe POS (paymepos.com)
 
-PayMe (paymepos.com) is a Dutch payment provider: online checkout, payment links, card terminals and Tap to Pay through one API.
+PayMe POS is a Dutch payment provider: online checkout, payment links, card terminals and Tap to Pay through one API.
 
 Website: [www.paymepos.com](https://www.paymepos.com)
 
