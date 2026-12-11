@@ -1,10 +1,10 @@
-# PayMe organisation profile
+# PayMe POS organisation profile
 
 The profile shown on [github.com/paymepos](https://github.com/paymepos) lives in [`profile/README.md`](profile/README.md).
 
 ## Shared workflow for sample repos
 
-Every PayMe sample repo calls this instead of carrying its own copy:
+Every PayMe POS sample repo calls this instead of carrying its own copy:
 
 | Workflow | What it does |
 |---|---|
