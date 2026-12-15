@@ -36,7 +36,7 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Fetch the published skills
         env:
           SKILL_PATH: ${{ inputs.skill-path }}
@@ -58,6 +58,10 @@ jobs:
             fi
             mkdir -p "$(dirname "$target")"
             curl -fsSL "$DOCS/$name.md" -o "$target"
+            if [ "$(head -n 1 "$target")" != "---" ] || ! grep -q '^name: ' "$target"; then
+              echo "$DOCS/$name.md is not a skill file" >&2
+              exit 1
+            fi
           done <<< "$pairs"
       - name: Fetch the AGENTS.md snippet
         if: inputs.agents-path != ''
@@ -67,6 +71,10 @@ jobs:
         run: |
           set -euo pipefail
           curl -fsSL "$DOCS/agents-md.md" -o "$RUNNER_TEMP/snippet.md"
+          if [ ! -s "$RUNNER_TEMP/snippet.md" ] || grep -qiE '<!doctype|<html' "$RUNNER_TEMP/snippet.md"; then
+            echo "$DOCS/agents-md.md is not a markdown snippet" >&2
+            exit 1
+          fi
           node -e '
             const fs = require("fs");
             const [path, snippetPath] = process.argv.slice(1);
@@ -82,7 +90,7 @@ jobs:
             const snippet = fs.readFileSync(snippetPath, "utf8").trim();
             fs.writeFileSync(path, text.slice(0, from + start.length) + "\n" + snippet + "\n" + text.slice(to));
           ' "$AGENTS_PATH" "$RUNNER_TEMP/snippet.md"
-      - uses: peter-evans/create-pull-request@v8
+      - uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
         with:
           branch: chore/sync-payme-agent-files
           commit-message: 'chore: sync the PayMe agent files with the docs'
