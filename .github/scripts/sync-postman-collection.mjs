@@ -65,7 +65,24 @@ async function fetchPublishedSpec() {
   if (!document || !String(document.openapi).startsWith('3.') || Object.keys(document.paths ?? {}).length === 0) {
     fail(`${OPENAPI_URL} is not an OpenAPI 3 document with paths`);
   }
-  return { text, document };
+  const forPostman = withFreshIdempotencyKeys(document);
+  return { text: JSON.stringify(forPostman), document: forPostman };
+}
+
+// A fixed example key replays the first answer and trips Postman's secret scanner; {{$guid}} is new per send.
+function withFreshIdempotencyKeys(value) {
+  if (Array.isArray(value)) {
+    return value.map(withFreshIdempotencyKeys);
+  }
+  if (!value || typeof value !== 'object') {
+    return value;
+  }
+  const copy = Object.fromEntries(Object.entries(value).map(([key, child]) => [key, withFreshIdempotencyKeys(child)]));
+  if (copy.in === 'header' && String(copy.name).toLowerCase() === 'idempotency-key') {
+    copy.example = '{{$guid}}';
+    delete copy.examples;
+  }
+  return copy;
 }
 
 async function currentSpecDocument() {
