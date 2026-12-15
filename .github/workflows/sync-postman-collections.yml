@@ -1,0 +1,37 @@
+# Keeps the PayMe POS collections on the Postman API Network in step with the published OpenAPI files (see README).
+name: Sync Postman collections
+
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-postman-collections
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: PayMe POS Client API
+            openapi-url: https://www.paymepos.com/docs/openapi/client.json
+            spec-id: 6bd6671c-0a9a-49ac-82f5-259e5f3aad0c
+            collection-uid: 60885305-fc114edb-7cb5-47b2-9886-e6087ee90a34
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Sync ${{ matrix.label }}
+        env:
+          POSTMAN_API_KEY: ${{ secrets.POSTMAN_API_KEY }}
+          LABEL: ${{ matrix.label }}
+          OPENAPI_URL: ${{ matrix.openapi-url }}
+          SPEC_ID: ${{ matrix.spec-id }}
+          COLLECTION_UID: ${{ matrix.collection-uid }}
+        run: node .github/scripts/sync-postman-collection.mjs
